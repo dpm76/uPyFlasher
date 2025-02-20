@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 
-from pyboard import Pyboard, PyboardError
+from pyboard import Pyboard
 
 import os
 import sys
@@ -8,7 +8,7 @@ import argparse
 import time
 
 #Version of this script
-APP_VERSION = "0.0.6"
+APP_VERSION = "0.0.6_DEV"
 
 #The user code directory. It will be under /flash/[APP_DIR_NAME]
 APP_DIR_NAME = "userapp"
@@ -23,49 +23,49 @@ TEXT_FILES = (".py", ".txt")
 BINARY_BUFFER_SIZE = 64
 
 def printVerbose(message, verbose=False):
-    '''
+    """
     Prints a message when verbose is required
     
     @param message: The message to be printed
     @param verbose: (optional, default=False) Flag to indicate whether print the message or not
-    '''
+    """
 
     if verbose:
         print(message)
 
 
 def remoteEval(pybObj, expression):
-    '''
+    """
     Evaluates an expression on the remote device.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
-    @param expresseion: Python expression as a string.
+    @param pybObj: Interface with the remote device. Must be initialized previously.
+    @param expression: Python expression as a string.
     @returns: Result of the expression as a string.
-    '''
+    """
 
     return eval(pybObj.eval(expression).decode("ascii"))
     
     
 def remotePathIsFile(pybObj, remotePath):
-    '''
+    """
     Checks whether a path of the remote device is a file.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
+    @param pybObj: Interface with the remote device. Must be initialized previously.
     @param remotePath: Path to the item to be checked.
     @return: True if the remote path is a file, otherwise False
     @rtype: bool
-    '''
+    """
     
     return remoteEval(pybObj, "os.stat('{0}')[0]".format(remotePath)) == 32768
     
 
 def _doClearMain(pybObj):
-    '''
+    """
     Resets the main.py file of the remote device. Therefore, no code will be executed 
     nor any user module will be available by default on start or reset.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
-    '''
+    @param pybObj: Interface with the remote device. Must be initialized previously.
+    """
 
     pybObj.exec("f = open('main.py', 'w')")
     pybObj.exec("f.write('#Insert your code here...\\n')")
@@ -73,11 +73,11 @@ def _doClearMain(pybObj):
 
 
 def _initMain(pybObj):
-    '''
+    """
     Clears the main.py file but makes the user code on start or reset still available.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
-    '''
+    @param pybObj: Interface with the remote device. Must be initialized previously.
+    """
 
     pybObj.exec("f = open('main.py', 'w')")
     pybObj.exec("f.write('#Flashed with µPyFlasher v{0}.\\n')".format(APP_VERSION))
@@ -87,17 +87,17 @@ def _initMain(pybObj):
 
 
 def clearMain(pybObj):
-    '''
+    """
     Executes the "clear main" option.
     Ask the user for confirmation.
     In case of positive confirmation, it removes the entry point, thus the device won't 
-    executes any Python code after start or reset.
+    execute any Python code after start or reset.
     If there is any user module flashed, it remains available.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
-    '''
+    @param pybObj: Interface with the remote device. Must be initialized previously.
+    """
 
-    answer = input("The entry point is going to be cleared. Are you sure to proceed? (Y/n): ");
+    answer = input("The entry point is going to be cleared. Are you sure to proceed? (Y/n): ")
     if answer and answer.startswith("Y"):        
 
         isFlashed = remoteEval(pybObj, "'" + APP_DIR_NAME + "' in os.listdir('/flash')")
@@ -113,14 +113,14 @@ def clearMain(pybObj):
 
 
 def _doSetMain(pybObj, entryPoint):
-    '''
+    """
     Sets the entry point function, thus this function will be invoked on device star or reset.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
+    @param pybObj: Interface with the remote device. Must be initialized previously.
     @param entryPoint: Path to the main function. The notation is like with Python code,
-                       i.e. mymodule.mysubmodule.myfunction
+                       i.e. my_module.my_submodule.my_function
     @type entryPoint: string
-    '''
+    """
 
     print("Setting entry point at '" + entryPoint + "'")
     modulePath = entryPoint[0:entryPoint.rfind(".")]
@@ -134,18 +134,19 @@ def _doSetMain(pybObj, entryPoint):
 
 
 def setMain(pybObj, entryPoint):
-    '''
+    """
     Executes the "set main" option.
     Ask the user for confirmation.
-    In case of positive confirmation, it sets the entry point function, thus this function will be invoked on device star or reset.
+    In case of positive confirmation, it sets the entry point function, thus this function will
+    be invoked on device star or reset.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
+    @param pybObj: Interface with the remote device. Must be initialized previously.
     @param entryPoint: Path to the main function. The notation is like with Python code,
-                       i.e. mymodule.mysubmodule.myfunction
+                       i.e. my_module.my_submodule.my_function
     @type entryPoint: string
-    '''
+    """
 
-    answer = input("The entry point will be changed. Are you sure to proceed? (Y/n): ");
+    answer = input("The entry point will be changed. Are you sure to proceed? (Y/n): ")
     if answer and answer.startswith("Y"):
         _doSetMain(pybObj, entryPoint)
         print("Done.")
@@ -155,13 +156,13 @@ def setMain(pybObj, entryPoint):
 
 
 def createDirpath(pybObj, dirpath, verbose):
-    '''
-    Creates a directory path on the device, if this doesn't exists.
+    """
+    Creates a directory path on the device, if this doesn't exist.
     
-    @param pybObj:  Interface with the remote device. Must be initializated previously.
+    @param pybObj:  Interface with the remote device. Must be initialized previously.
     @param dirpath: Directory path. This must be full path (that means, starting with "/")
     @param verbose: Flag to print some information about the process.
-    '''
+    """
 
     dirpath = dirpath.replace("\\", "/")
     dirnames = dirpath.lstrip("/flash/").split("/")
@@ -182,16 +183,16 @@ def _exec(pybObj, command):
     
 
 def flashTextFile(pybObj, localPath, remotePath, flushAfterLines, verbose):
-    '''
+    """
     Copies a file to the remote device in text mode. If the destination path doesn't exist, it will be created.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
+    @param pybObj: Interface with the remote device. Must be initialized previously.
     @param localPath: Path to the source file.
     @param remotePath: Path of the destination file. This path must be absolute, 
                        that means starting with "/".
     @param flushAfterLines: Flushes file after some lines.
     @param verbose: Flag to print some information about the process.
-    '''
+    """
 
     print("(text) {0} => {1}".format(localPath, remotePath))
     
@@ -229,15 +230,15 @@ def flashTextFile(pybObj, localPath, remotePath, flushAfterLines, verbose):
 
 
 def flashBinaryFile(pybObj, localPath, remotePath, verbose):
-    '''
+    """
     Copies a file to the remote device in binary mode. If the destination path doesn't exist, it will be created.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
+    @param pybObj: Interface with the remote device. Must be initialized previously.
     @param localPath: Path to the source file.
     @param remotePath: Path of the destination file. This path must be absolute, 
                        that means starting with "/".
     @param verbose: Flag to print some information about the process.
-    '''
+    """
     
     print("(binary) {0} => {1}".format(localPath, remotePath))
     
@@ -265,15 +266,15 @@ def flashBinaryFile(pybObj, localPath, remotePath, verbose):
 
 
 def eraseDir(pybObj, remotePath, verbose):
-    '''
+    """
     Erases a directory on the remote device. This function is recursive and all contents, 
     files and directories within the target directory will be also erased.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
+    @param pybObj: Interface with the remote device. Must be initialized previously.
     @param remotePath: Path of the remote directory. This path must be absolute, 
                        that means starting with "/".
     @param verbose: Flag to print some information about the process.
-    '''
+    """
 
     itemNames = remoteEval(pybObj,"os.listdir('{0}')".format(remotePath))
     for itemName in itemNames:
@@ -289,20 +290,19 @@ def eraseDir(pybObj, remotePath, verbose):
     
 
 def flashDir(pybObj, localPath, remotePath, forceBinary, flushAfterLines, verbose):
-    '''
+    """
     Copies a directory on the remote device. This function is recursive and all contents, 
     files and directories within the target directory will be copied too, but files with the 
-    pattern '*.pyc' and directories '__pycache__', which are ignored and therefore 
-    they won't be copied.
+    pattern '*.pyc' and directories '__pycache__', which are ignored, thus they won't be copied.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
+    @param pybObj: Interface with the remote device. Must be initialized previously.
     @param localPath: Path to the source directory.
     @param remotePath: Path of the remote directory. This path must be absolute, 
                        that means starting with "/".
     @forceBinary: Forces files to be copied in binary mode
     @flushAfterLines: Flushes text files after some lines. It is ignored for binary files.
     @param verbose: Flag to print some information about the process.
-    '''
+    """
 
     for itemName in os.listdir(localPath):
         itemLocalPath = "{0}/{1}".format(localPath, itemName)
@@ -319,22 +319,22 @@ def flashDir(pybObj, localPath, remotePath, forceBinary, flushAfterLines, verbos
             
 
 def flash(pybObj, localPath, remotePath, erase, forceBinary, flushAfterLines, verbose):
-    '''
+    """
     Executes the flash functionality.
     Ask the user for confirmation.
     In case of positive confirmation, copies a single file or a directory recursively to the 
     remote device. Already flashed contents can be preserved or erased as desired.
     
-    @param pybObj: Interface with the remote device. Must be initializated previously.
+    @param pybObj: Interface with the remote device. Must be initialized previously.
     @param remotePath: Path where the code will be copied within.
     @param localPath: Path to the source file or directory.
     @param erase: Flag to preserve or erase already flashed contents.
     @param forceBinary: Forces files to be copied in binary mode
     @param flushAfterLines: Flushes text files after some lines. It is ignored for binary files.
     @param verbose: Flag to print some information about the process.
-    '''
+    """
 
-    answer = input("The contents of MCU will be changed. Are you sure to proceed? (Y/n): ");
+    answer = input("The contents of MCU will be changed. Are you sure to proceed? (Y/n): ")
     if answer and answer.startswith("Y"):
 
         if erase:
@@ -361,12 +361,12 @@ def flash(pybObj, localPath, remotePath, erase, forceBinary, flushAfterLines, ve
 
 
 def _doEraseAll(pybObj, verbose):
-    '''
+    """
     Erases all user code on the remote device.
-    
-    @param pybObj: Interface with the remote device. Must be initializated previously.
+
+    @param pybObj: Interface with the remote device. Must be initialized previously.
     @param verbose: Flag to print some information about the process.
-    '''
+    """
 
     existModules = remoteEval(pybObj, "'flash' in os.listdir('/') and '" + APP_DIR_NAME + "' in os.listdir('/flash')")
     if existModules:
@@ -374,18 +374,18 @@ def _doEraseAll(pybObj, verbose):
 
 
 def eraseAll(pybObj, verbose):
-    '''
+    """
     Executes the "erase" option.
     Ask the user for confirmation.
     In case of positive confirmation, it erases all user code on the remote device.
-    
-    @param pybObj: Interface with the remote device. Must be initializated previously.
+
+    @param pybObj: Interface with the remote device. Must be initialized previously.
     @param verbose: Flag to print some information about the process.
-    '''
+    """
 
     existModules = remoteEval(pybObj, "'flash' in os.listdir('/') and '" + APP_DIR_NAME + "' in os.listdir('/flash')")
     if existModules:
-        answer = input("The user code will be erased. Are you sure to proceed? (Y/n): ");
+        answer = input("The user code will be erased. Are you sure to proceed? (Y/n): ")
         if answer and answer.startswith("Y"):
             _doEraseAll(pybObj, verbose)
             _doClearMain(pybObj)
@@ -401,7 +401,7 @@ def main():
     if sys.platform.startswith("win"):
         DEFAULT_TERMINAL="COM3"
     else:
-        DEFAULT_TERMINAL="/dev/ttyACM0"
+        DEFAULT_TERMINAL="/dev/ttyUSB0"
 
     parser = argparse.ArgumentParser(prog="µPyFlasher", description="Flashes a python application into a MCU with Micropython.")
     # parser.add_argument("-a", "--add", action="store_true", dest="addmodules",
