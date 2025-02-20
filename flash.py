@@ -85,6 +85,9 @@ def _initMain(pybObj):
     pybObj.exec("f.write('path.append(\"/flash/" + APP_DIR_NAME + "\")\\n')")
     pybObj.exec("f.close()")
 
+def _prompt(message, default):
+    answer = input(message)
+    return answer if answer != "" else default
 
 def clearMain(pybObj):
     """
@@ -97,7 +100,7 @@ def clearMain(pybObj):
     @param pybObj: Interface with the remote device. Must be initialized previously.
     """
 
-    answer = input("The entry point is going to be cleared. Are you sure to proceed? (Y/n): ")
+    answer = _prompt("The entry point will be cleared. Are you sure to proceed? (Y/n): ", "Y")
     if answer and answer.startswith("Y"):        
 
         isFlashed = remoteEval(pybObj, "'" + APP_DIR_NAME + "' in os.listdir('/flash')")
@@ -146,7 +149,7 @@ def setMain(pybObj, entryPoint):
     @type entryPoint: string
     """
 
-    answer = input("The entry point will be changed. Are you sure to proceed? (Y/n): ")
+    answer = _prompt("The entry point will be changed. Are you sure to proceed? (Y/n): ", "Y")
     if answer and answer.startswith("Y"):
         _doSetMain(pybObj, entryPoint)
         print("Done.")
@@ -334,7 +337,7 @@ def flash(pybObj, localPath, remotePath, erase, forceBinary, flushAfterLines, ve
     @param verbose: Flag to print some information about the process.
     """
 
-    answer = input("The contents of MCU will be changed. Are you sure to proceed? (Y/n): ")
+    answer = _prompt("The contents of MCU will be changed. Are you sure to proceed? (Y/n): ", "Y")
     if answer and answer.startswith("Y"):
 
         if erase:
@@ -385,7 +388,7 @@ def eraseAll(pybObj, verbose):
 
     existModules = remoteEval(pybObj, "'flash' in os.listdir('/') and '" + APP_DIR_NAME + "' in os.listdir('/flash')")
     if existModules:
-        answer = input("The user code will be erased. Are you sure to proceed? (Y/n): ")
+        answer = _prompt("The user code will be erased. Are you sure to proceed? (Y/n): ", "Y")
         if answer and answer.startswith("Y"):
             _doEraseAll(pybObj, verbose)
             _doClearMain(pybObj)
