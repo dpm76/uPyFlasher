@@ -415,7 +415,7 @@ def main():
     else:
         DEFAULT_TERMINAL="/dev/ttyUSB0"
 
-    parser = argparse.ArgumentParser(prog="µPyFlasher", description="Flashes a python application into a MCU with Micropython.")
+    parser = argparse.ArgumentParser(prog="flash", description="Manages the flash storage of a MCU with Micropython.")
     # parser.add_argument("-a", "--add", action="store_true", dest="addmodules",
     #               help="keeps already flashed code in the mcu. otherwise, they will be deleted before flashing.")
     parser.add_argument("-b", "--binary", action="store_true", dest="forceBinary", help="Forces all files to be copied in binary mode.")

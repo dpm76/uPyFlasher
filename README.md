@@ -1,36 +1,53 @@
-# uPyFlasher
-Flashes a python application into a MCU with uPython.
+# flash
+Manages the flash storage of a MCU with Micropython.
 
 ## Usage
-`flash.py [-h] [-a] [-e] [-m FUNCTION] [-n] [-v] [--version]`
-                  `[-d DEVICE]`
-                  `[LOCAL_PATH]`
+`flash [-h] [-b] [-d DEVICE] [-e] [-l NUMBER] [-m FUNCTION] [-n] [-p REMOTE_PATH] [-v] [--version] [LOCAL_PATH]`
 
 ### Positional arguments:
-  `LOCAL_PATH`
-  Application root path. All files and directories within this path will be flashed.
+`LOCAL_PATH`
+
+Application root path. All files and directories within this path will be flashed.
 
 ### Optional arguments:
-  `-h, --help`
-  Show this help message and exit
-  
-  `-a, --add`
-  Keeps already flashed modules in the MCU. Otherwise, they will be deleted before flashing.
-  
-  `-e, --erase`
-  Erases all user's Python modules.
-  
-  `-m FUNCTION, --main FUNCTION`
-The passed function will be executed on start orreset, usualy the 'main' function. The Python's module notation is used, i.e. myapp.mymodule.myentrypoint. This function can not have any argument.
+`-h, --help`
 
+show this help message and exit
+
+`-b, --binary`
+
+Forces all files to be copied in binary mode.
+
+`-d DEVICE, --device DEVICE`
+
+(default='/dev/ttyUSB0') The serial terminal or IP address where the MCU is attached to.
+
+`-e, --erase`
+
+Erases all user's Python code.
+
+`-l NUMBER, --lines NUMBER`
+
+(default=5) Flushes text files after NUMBER lines. Ignored for binary files.
+  
+`-m FUNCTION, --main FUNCTION`
+
+The passed function will be executed on start or reset, usualy the 'main' function. The Python's module notation is used, i.e.
+myapp.mymodule.myentrypoint. This function can not have any argument.
+  
 `-n, --nomain`
-Clear the entry point (main function). Therefore the device executes no action after start or reset.
+  
+Clear the entry point (main function) but sets path. Therefore the device executes no action after start or reset.
+
+`-p REMOTE_PATH, --remotepath REMOTE_PATH`
+
+The code will be copied into the given path.
 
 `-v, --verbose`
+
 Show more information about the flashing process.
 
 `--version`
-Show program's version number and exit
 
-`-d DEVICE, --device DEVICE`
-(default='/dev/ttyACM0') The serial terminal or IP address where the MCU is attached to.
+show program's version number and exit
+  
