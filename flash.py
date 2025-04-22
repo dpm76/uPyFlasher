@@ -22,6 +22,14 @@ TEXT_FILES = (".py", ".txt")
 #Size of the buffer for binary copy
 BINARY_BUFFER_SIZE = 64
 
+#Size of the buffer for reading MCU's file
+DUMP_BUFFER_SIZE = 128
+
+if sys.platform.startswith("win"):
+    DEFAULT_TERMINAL = "COM3"
+else:
+    DEFAULT_TERMINAL = "/dev/ttyUSB0"
+
 def printVerbose(message, verbose=False):
     """
     Prints a message when verbose is required
@@ -111,7 +119,7 @@ def clearMain(pybObj):
     answer = _prompt("The entry point will be cleared. Are you sure to proceed? (Y/n): ", "Y")
     if answer and answer.startswith("Y"):        
 
-        isFlashed = remoteEval(pybObj, "'" + APP_DIR_NAME + "' in os.listdir('/flash')")
+        isFlashed = remoteEval(pybObj, f"'{APP_DIR_NAME}' in os.listdir('/flash')")
         if isFlashed:
             _initMain(pybObj)
         else:
@@ -406,14 +414,32 @@ def eraseAll(pybObj, verbose):
             print("Aborted.")
     else:
         print("The device has no user code flashed. Aborting.")
-        
+
+def listDirectory(pybObj, dirPath):
+    """
+    List the content of a directory
+    @param pybObj: Interface with the remote device. Must be initialized previously.
+    @param dirPath: path of the directory
+    @return: list of the content of the directory
+    """
+    for item in remoteEval(pybObj, f"os.listdir('{dirPath}')"):
+        print(item)
+
+def dumpFile(pybObj, filePath):
+
+    pybObj.exec(f"file = open('{filePath}', 'r')")
+    try:
+        while True:
+            buffer = pybObj.eval(f"file.read({DUMP_BUFFER_SIZE})")
+            print(buffer.decode("utf-8"), end="")
+            if len(buffer) == 0:
+                break
+        print()
+    finally:
+        pybObj.exec("file.close()")
+
 
 def main():
-
-    if sys.platform.startswith("win"):
-        DEFAULT_TERMINAL="COM3"
-    else:
-        DEFAULT_TERMINAL="/dev/ttyUSB0"
 
     parser = argparse.ArgumentParser(prog="flash", description="Manages the flash storage of a MCU with Micropython.")
     # parser.add_argument("-a", "--add", action="store_true", dest="addmodules",
@@ -425,7 +451,7 @@ def main():
     parser.add_argument("-l", "--lines", metavar="NUMBER", dest="flushAfterLines", default=FLUSH_AFTER_LINES, type=int,
                     help=f"(default={FLUSH_AFTER_LINES}) Flushes text files after NUMBER lines. Ignored for binary files.")
     parser.add_argument("-m", "--main", metavar="FUNCTION",
-                    help="The passed function will be executed on start or reset, usualy the 'main' function. The Python's module notation is used, i.e. myapp.mymodule.myentrypoint. This function can not have any argument.")
+                    help="The passed function will be executed on start or reset, usually the 'main' function. The Python's module notation is used, i.e. myapp.mymodule.myentrypoint. This function can not have any argument.")
     parser.add_argument("-n", "--nomain", action="store_true", dest="noMain",
                     help="Clear the entry point (main function) but sets path. Therefore the device executes no action after start or reset.")
     parser.add_argument("-p", "--remotepath", metavar="REMOTE_PATH", default="",
@@ -435,13 +461,17 @@ def main():
     parser.add_argument("--version", action="version", version=f"%(prog)s v{APP_VERSION}")
     parser.add_argument("path", metavar="LOCAL_PATH", nargs="?",
                     help="Application root path. All files and directories within this path will be flashed.")
+    parser.add_argument("--list", metavar="REMOTE_DIR_PATH", default="",
+                        help="List content of a directory")
+    parser.add_argument("--dump_file", metavar="REMOTE_FILE_PATH", default="",
+                        help="Dump the content of a file")
 
     args = parser.parse_args()
 
     #check args
     errors = False
 
-    if not args.erase and not args.path and not args.noMain and not args.main:
+    if not args.erase and not args.path and not args.noMain and not args.main and not args.list and not args.dump_file:
         print("Arguments missed.\n")
         errors = True
 
@@ -478,6 +508,13 @@ def main():
                 
             elif args.main:
                 setMain(pyb, args.main)
+
+            elif args.list:
+                listDirectory(pyb, args.list)
+
+            elif args.dump_file:
+                dumpFile(pyb, args.dump_file)
+
         finally:
             pyb.exit_raw_repl()
             pyb.close()
