@@ -50,4 +50,11 @@ Show more information about the flashing process.
 `--version`
 
 show program's version number and exit
-  
+
+## Running Tests
+
+Unit tests use Python's built-in `unittest` module with mocked `Pyboard` connections (no physical MicroPython board required):
+
+```bash
+python3 -m unittest discover -s tests -v
+```
